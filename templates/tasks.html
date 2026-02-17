@@ -1,0 +1,172 @@
+{% extends "base.html" %}
+
+{% block title %}Tasks - PDLC ManageNet{% endblock %}
+
+{% block breadcrumb %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/"><i class="bi bi-house-door-fill"></i> Dashboard</a></li>
+        <li class="breadcrumb-item"><a href="/projects"><i class="bi bi-folder-fill"></i> Projects</a></li>
+        <li class="breadcrumb-item"><a href="/requirements/{{ requirement.project_id }}">
+            <i class="bi bi-list-check"></i> {{ requirement.project_name }}
+        </a></li>
+        <li class="breadcrumb-item active"><i class="bi bi-kanban"></i> Tasks</li>
+    </ol>
+</nav>
+{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="text-gradient fw-bold mb-1">
+            <i class="bi bi-kanban"></i> Tasks
+        </h2>
+        <p class="text-muted mb-0">{{ requirement.description }}</p>
+    </div>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addTaskModal">
+        <i class="bi bi-plus-circle"></i> Add Task
+    </button>
+</div>
+
+<!-- Tasks List -->
+{% if tasks %}
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-list-ul"></i> All Tasks ({{ tasks|length }})
+    </div>
+    <div class="card-body p-0">
+        <div class="list-group list-group-flush">
+            {% for t in tasks %}
+            <div class="list-group-item">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <span class="badge 
+                                {% if t.status == 'Done' %}bg-success
+                                {% elif t.status == 'In Progress' %}bg-info
+                                {% else %}bg-secondary{% endif %}">
+                                {{ t.status }}
+                            </span>
+                            {% if t.assignee %}
+                            <span class="badge bg-light text-dark">
+                                <i class="bi bi-person"></i> {{ t.assignee }}
+                            </span>
+                            {% endif %}
+                            <small class="text-muted">
+                                <i class="bi bi-calendar3"></i> {{ t.created_at or 'N/A' }}
+                            </small>
+                        </div>
+                        <p class="mb-0">{{ t.description or t.status }}</p>
+                    </div>
+                    <div class="d-flex gap-2 ms-3">
+                        <!-- Status Update Dropdown -->
+                        <div class="dropdown">
+                            <button class="btn btn-sm btn-warning dropdown-toggle" 
+                                    type="button" data-bs-toggle="dropdown">
+                                <i class="bi bi-arrow-repeat"></i> Update
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li>
+                                    <form method="POST" action="/update/task/{{ t.id }}/{{ rid }}">
+                                        <button name="status" value="To Do" class="dropdown-item">
+                                            <i class="bi bi-circle"></i> To Do
+                                        </button>
+                                    </form>
+                                </li>
+                                <li>
+                                    <form method="POST" action="/update/task/{{ t.id }}/{{ rid }}">
+                                        <button name="status" value="In Progress" class="dropdown-item">
+                                            <i class="bi bi-arrow-clockwise"></i> In Progress
+                                        </button>
+                                    </form>
+                                </li>
+                                <li>
+                                    <form method="POST" action="/update/task/{{ t.id }}/{{ rid }}">
+                                        <button name="status" value="Done" class="dropdown-item">
+                                            <i class="bi bi-check-circle"></i> Done
+                                        </button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </div>
+                        <a href="/delete/task/{{ t.id }}/{{ rid }}" 
+                           class="btn btn-sm btn-danger confirm-delete">
+                            <i class="bi bi-trash"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="empty-state">
+    <i class="bi bi-kanban" style="font-size: 4rem; opacity: 0.3;"></i>
+    <h5>No Tasks Yet</h5>
+    <p>Add tasks to track development progress!</p>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addTaskModal">
+        <i class="bi bi-plus-circle"></i> Add First Task
+    </button>
+</div>
+{% endif %}
+
+<!-- Navigation -->
+<div class="mt-4">
+    <a href="/requirements/{{ requirement.project_id }}" class="btn btn-outline-dark">
+        <i class="bi bi-arrow-left"></i> Back to Requirements
+    </a>
+</div>
+
+<!-- Add Task Modal -->
+<div class="modal fade" id="addTaskModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-plus-circle"></i> Add Task
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <i class="bi bi-file-text"></i> Description *
+                        </label>
+                        <textarea name="description" class="form-control" rows="3" 
+                                  placeholder="Enter task description" required></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <i class="bi bi-flag"></i> Status
+                        </label>
+                        <select name="status" class="form-select">
+                            <option value="To Do" selected>To Do</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="Done">Done</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <i class="bi bi-person"></i> Assignee
+                        </label>
+                        <input type="text" name="assignee" class="form-control" 
+                               placeholder="Enter assignee name (optional)">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-circle"></i> Add Task
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

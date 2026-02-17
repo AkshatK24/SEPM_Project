@@ -1,0 +1,277 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - PDLC ManageNet{% endblock %}
+
+{% block breadcrumb %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item active"><i class="bi bi-house-door-fill"></i> Dashboard</li>
+    </ol>
+</nav>
+{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="text-gradient fw-bold mb-0">
+        <i class="bi bi-speedometer2"></i> PDLC Dashboard
+    </h2>
+    <a href="/projects" class="btn btn-primary">
+        <i class="bi bi-plus-circle"></i> New Project
+    </a>
+</div>
+
+<div class="alert alert-info mb-4">
+    <div class="row">
+        <div class="col-md-6">
+            <strong><i class="bi bi-person-circle"></i> Client Role:</strong>
+            <ul class="mb-0 mt-2">
+                <li>Post projects and requirements</li>
+                <li>Request changes when needed</li>
+                <li>Track development progress</li>
+            </ul>
+        </div>
+        <div class="col-md-6">
+            <strong><i class="bi bi-code-slash"></i> Developer Role:</strong>
+            <ul class="mb-0 mt-2">
+                <li>Create tasks for each requirement</li>
+                <li>Run tests and mark as PASS/FAIL</li>
+                <li>Log defects when features fail</li>
+            </ul>
+        </div>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="row g-4 mb-5">
+    <div class="col-md-6 col-lg-2">
+        <div class="stat-card">
+            <h6><i class="bi bi-folder-fill"></i> Projects</h6>
+            <h3>{{ stats.projects }}</h3>
+            <small class="text-muted">Client posted</small>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-2">
+        <div class="stat-card">
+            <h6><i class="bi bi-list-check"></i> Requirements</h6>
+            <h3>{{ stats.requirements }}</h3>
+            <small class="text-muted">To implement</small>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-2">
+        <div class="stat-card">
+            <h6><i class="bi bi-kanban"></i> Tasks</h6>
+            <h3>{{ stats.tasks }}</h3>
+            <small class="text-muted">Developer work</small>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-2">
+        <div class="stat-card">
+            <h6><i class="bi bi-clipboard-check"></i> Tests</h6>
+            <h3>{{ stats.tests }}</h3>
+            <small class="text-muted">Verification</small>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-2">
+        <div class="stat-card">
+            <h6><i class="bi bi-bug-fill"></i> Defects</h6>
+            <h3>{{ stats.defects }}</h3>
+            <small class="text-muted">Issues found</small>
+        </div>
+    </div>
+    <div class="col-md-6 col-lg-2">
+        <div class="stat-card">
+            <h6><i class="bi bi-graph-up"></i> Activity</h6>
+            <h3>{{ stats.projects + stats.requirements }}</h3>
+            <small class="text-muted">Total items</small>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Section -->
+<div class="row mb-5">
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-bar-chart-fill"></i> Overall Statistics
+            </div>
+            <div class="card-body">
+                <canvas id="overallChart" height="250"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <i class="bi bi-pie-chart-fill"></i> Task Status Distribution
+            </div>
+            <div class="card-body">
+                <canvas id="taskChart" height="250"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Projects -->
+{% if recent_projects %}
+<div class="mb-4">
+    <h4 class="mb-3">
+        <i class="bi bi-clock-history"></i> Recent Projects
+    </h4>
+    <div class="row">
+        {% for project in recent_projects %}
+        <div class="col-lg-6 mb-3">
+            <div class="project-card">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <h5 class="mb-0">{{ project.name }}</h5>
+                    <span class="badge bg-{{ project.status|lower if project.status == 'Active' else 'secondary' }}">
+                        {{ project.status or 'Active' }}
+                    </span>
+                </div>
+                {% if project.client_name %}
+                <p class="mb-2">
+                    <small class="text-muted">
+                        <i class="bi bi-person-circle"></i> Client: {{ project.client_name }}
+                    </small>
+                </p>
+                {% endif %}
+                <p class="text-muted mb-2">{{ project.description or 'No description provided' }}</p>
+                <div class="d-flex gap-2">
+                    <a href="/requirements/{{ project.id }}" class="btn btn-sm btn-primary">
+                        <i class="bi bi-list-check"></i> Requirements
+                    </a>
+                    <a href="/releases/{{ project.id }}" class="btn btn-sm btn-success">
+                        <i class="bi bi-box-seam"></i> Releases
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% else %}
+<div class="empty-state">
+    <i class="bi bi-inbox" style="font-size: 4rem; opacity: 0.3;"></i>
+    <h5>No Projects Yet</h5>
+    <p><strong>Clients:</strong> Get started by creating your first project!<br>
+    <strong>Developers:</strong> Projects will appear here once clients post them.</p>
+    <a href="/projects" class="btn btn-primary">
+        <i class="bi bi-plus-circle"></i> Create Project
+    </a>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+// Overall Statistics Chart
+const overallCtx = document.getElementById('overallChart').getContext('2d');
+
+// Check if there's any data
+const hasData = {{ stats.projects }} + {{ stats.requirements }} + {{ stats.tasks }} + {{ stats.tests }} + {{ stats.defects }} > 0;
+
+if (hasData) {
+    new Chart(overallCtx, {
+        type: 'bar',
+        data: {
+            labels: ['Projects', 'Requirements', 'Tasks', 'Tests', 'Defects'],
+            datasets: [{
+                label: 'Count',
+                data: [
+                    {{ stats.projects }},
+                    {{ stats.requirements }},
+                    {{ stats.tasks }},
+                    {{ stats.tests }},
+                    {{ stats.defects }}
+                ],
+                backgroundColor: [
+                    'rgba(37, 99, 235, 0.8)',
+                    'rgba(16, 185, 129, 0.8)',
+                    'rgba(245, 158, 11, 0.8)',
+                    'rgba(6, 182, 212, 0.8)',
+                    'rgba(239, 68, 68, 0.8)'
+                ],
+                borderColor: [
+                    'rgb(37, 99, 235)',
+                    'rgb(16, 185, 129)',
+                    'rgb(245, 158, 11)',
+                    'rgb(6, 182, 212)',
+                    'rgb(239, 68, 68)'
+                ],
+                borderWidth: 2
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    display: false
+                }
+            },
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: {
+                        stepSize: 1
+                    }
+                }
+            }
+        }
+    });
+} else {
+    // Display "No Data" message
+    overallCtx.font = '16px Arial';
+    overallCtx.fillStyle = '#9ca3af';
+    overallCtx.textAlign = 'center';
+    overallCtx.fillText('No data available. Create your first project to get started!', overallCtx.canvas.width / 2, overallCtx.canvas.height / 2);
+}
+
+// Task Status Chart
+const taskCtx = document.getElementById('taskChart').getContext('2d');
+const taskData = [
+    {% for stat in task_stats %}
+    { status: '{{ stat.status }}', count: {{ stat.count }} },
+    {% endfor %}
+];
+
+if (taskData.length > 0) {
+    const taskLabels = taskData.map(d => d.status);
+    const taskCounts = taskData.map(d => d.count);
+    const taskColors = taskData.map(d => {
+        if (d.status === 'Done') return 'rgba(16, 185, 129, 0.8)';
+        if (d.status === 'In Progress') return 'rgba(6, 182, 212, 0.8)';
+        return 'rgba(107, 114, 128, 0.8)';
+    });
+
+    new Chart(taskCtx, {
+        type: 'doughnut',
+        data: {
+            labels: taskLabels,
+            datasets: [{
+                data: taskCounts,
+                backgroundColor: taskColors,
+                borderWidth: 2,
+                borderColor: '#fff'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: {
+                    position: 'bottom'
+                }
+            }
+        }
+    });
+} else {
+    // Display "No Data" message
+    taskCtx.font = '16px Arial';
+    taskCtx.fillStyle = '#9ca3af';
+    taskCtx.textAlign = 'center';
+    taskCtx.fillText('No task data available yet.', taskCtx.canvas.width / 2, taskCtx.canvas.height / 2);
+}
+</script>
+{% endblock %}

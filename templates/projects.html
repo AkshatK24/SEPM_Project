@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}Projects - PDLC ManageNet{% endblock %}
+
+{% block breadcrumb %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/"><i class="bi bi-house-door-fill"></i> Dashboard</a></li>
+        <li class="breadcrumb-item active"><i class="bi bi-folder-fill"></i> Projects</li>
+    </ol>
+</nav>
+{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2 class="text-gradient fw-bold mb-0">
+        <i class="bi bi-folder-fill"></i> Client Projects
+    </h2>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addProjectModal">
+        <i class="bi bi-plus-circle"></i> New Project
+    </button>
+</div>
+
+<div class="alert alert-info mb-4">
+    <i class="bi bi-info-circle-fill me-2"></i>
+    <strong>For Clients:</strong> Post your project requirements here. 
+    <strong>For Developers:</strong> View client projects, create tasks, run tests, and mark features as PASS/FAIL.
+</div>
+
+<!-- Projects List -->
+{% if project_data %}
+<div class="row">
+    {% for data in project_data %}
+    <div class="col-lg-6 mb-4">
+        <div class="project-card">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <div class="flex-grow-1">
+                    <h5 class="mb-1">
+                        <i class="bi bi-folder2-open"></i> {{ data.project.name }}
+                    </h5>
+                    {% if data.project.client_name %}
+                    <small class="text-muted">
+                        <i class="bi bi-person-circle"></i> Client: {{ data.project.client_name }}
+                    </small>
+                    <br>
+                    {% endif %}
+                    <small class="text-muted">
+                        <i class="bi bi-calendar3"></i> Created: {{ data.project.created_at or 'N/A' }}
+                    </small>
+                </div>
+                <div class="text-end">
+                    <span class="badge bg-info mb-1">{{ data.req_count }} Requirements</span>
+                    <br>
+                    {% if data.total_tests > 0 %}
+                    <span class="badge {% if data.pass_rate >= 80 %}bg-success{% elif data.pass_rate >= 50 %}bg-warning text-dark{% else %}bg-danger{% endif %}">
+                        <i class="bi bi-check-circle"></i> {{ data.pass_rate }}% Pass
+                    </span>
+                    {% else %}
+                    <span class="badge bg-secondary">No Tests</span>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <p class="text-muted mb-3">
+                {{ data.project.description or 'No description provided' }}
+            </p>
+            
+            {% if data.total_tests > 0 %}
+            <div class="mb-3">
+                <small class="text-muted">Test Progress: {{ data.passed_tests }}/{{ data.total_tests }} passed</small>
+                <div class="progress" style="height: 8px;">
+                    <div class="progress-bar bg-success" role="progressbar" 
+                         style="width: {{ data.pass_rate }}%" 
+                         aria-valuenow="{{ data.pass_rate }}" aria-valuemin="0" aria-valuemax="100">
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            
+            <div class="d-flex gap-2 flex-wrap">
+                <a href="/requirements/{{ data.project.id }}" class="btn btn-sm btn-primary">
+                    <i class="bi bi-list-check"></i> Requirements
+                </a>
+                <a href="/releases/{{ data.project.id }}" class="btn btn-sm btn-success">
+                    <i class="bi bi-box-seam"></i> Releases
+                </a>
+                <a href="/delete/project/{{ data.project.id }}" 
+                   class="btn btn-sm btn-danger confirm-delete">
+                    <i class="bi bi-trash"></i> Delete
+                </a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <i class="bi bi-inbox" style="font-size: 4rem; opacity: 0.3;"></i>
+    <h5>No Projects Yet</h5>
+    <p>Clients: Create your first project to get started!<br>
+    Developers: Projects will appear here once clients post them.</p>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addProjectModal">
+        <i class="bi bi-plus-circle"></i> Create First Project
+    </button>
+</div>
+{% endif %}
+
+<!-- Add Project Modal -->
+<div class="modal fade" id="addProjectModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-plus-circle"></i> Create New Project
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <i class="bi bi-pencil"></i> Project Name *
+                        </label>
+                        <input type="text" name="name" class="form-control" 
+                               placeholder="Enter project name" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <i class="bi bi-person-circle"></i> Client Name
+                        </label>
+                        <input type="text" name="client_name" class="form-control" 
+                               placeholder="Enter client name (optional)">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <i class="bi bi-file-text"></i> Description
+                        </label>
+                        <textarea name="description" class="form-control" rows="3" 
+                                  placeholder="Enter project description"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-circle"></i> Create Project
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

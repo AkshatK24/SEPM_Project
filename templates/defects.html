@@ -1,0 +1,231 @@
+{% extends "base.html" %}
+
+{% block title %}Defects - PDLC ManageNet{% endblock %}
+
+{% block breadcrumb %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/"><i class="bi bi-house-door-fill"></i> Dashboard</a></li>
+        <li class="breadcrumb-item"><a href="/projects"><i class="bi bi-folder-fill"></i> Projects</a></li>
+        <li class="breadcrumb-item"><a href="/requirements/{{ test_case.project_id }}">
+            <i class="bi bi-list-check"></i> {{ test_case.project_name }}
+        </a></li>
+        <li class="breadcrumb-item"><a href="/tests/{{ test_case.requirement_id }}">
+            <i class="bi bi-clipboard-check"></i> Tests
+        </a></li>
+        <li class="breadcrumb-item active"><i class="bi bi-bug-fill"></i> Defects</li>
+    </ol>
+</nav>
+{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="text-gradient fw-bold mb-1">
+            <i class="bi bi-bug-fill"></i> Defects
+        </h2>
+        <p class="text-muted mb-0">
+            Test: {{ test_case.description or 'Test Case #' + test_case.id|string }}
+            <span class="badge {% if test_case.status == 'PASS' %}bg-success{% else %}bg-danger{% endif %} ms-2">
+                {{ test_case.status }}
+            </span>
+        </p>
+    </div>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addDefectModal">
+        <i class="bi bi-plus-circle"></i> Log Defect
+    </button>
+</div>
+
+<!-- Defects List -->
+{% if defects %}
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-list-ul"></i> All Defects ({{ defects|length }})
+    </div>
+    <div class="card-body p-0">
+        <div class="list-group list-group-flush">
+            {% for d in defects %}
+            <div class="list-group-item">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1">
+                        <div class="d-flex align-items-center gap-2 mb-2">
+                            <span class="badge 
+                                {% if d.severity == 'High' or d.severity == 'Critical' %}bg-danger
+                                {% elif d.severity == 'Medium' %}bg-warning text-dark
+                                {% else %}bg-info{% endif %}">
+                                <i class="bi bi-exclamation-triangle-fill"></i> {{ d.severity or 'Medium' }}
+                            </span>
+                            <span class="badge 
+                                {% if d.status == 'Open' %}bg-danger
+                                {% elif d.status == 'In Progress' %}bg-warning text-dark
+                                {% elif d.status == 'Resolved' %}bg-success
+                                {% else %}bg-secondary{% endif %}">
+                                {{ d.status or 'Open' }}
+                            </span>
+                            <small class="text-muted">
+                                <i class="bi bi-calendar3"></i> {{ d.created_at or 'N/A' }}
+                            </small>
+                        </div>
+                        <p class="mb-0">{{ d.description or d.severity }}</p>
+                    </div>
+                    <div class="d-flex gap-2 ms-3">
+                        <!-- Status Update Dropdown -->
+                        <div class="dropdown">
+                            <button class="btn btn-sm btn-warning dropdown-toggle" 
+                                    type="button" data-bs-toggle="dropdown">
+                                <i class="bi bi-arrow-repeat"></i> Update
+                            </button>
+                            <ul class="dropdown-menu">
+                                <li>
+                                    <form method="POST" action="/update/defect/{{ d.id }}/{{ tid }}">
+                                        <button name="status" value="Open" class="dropdown-item">
+                                            <i class="bi bi-circle"></i> Open
+                                        </button>
+                                    </form>
+                                </li>
+                                <li>
+                                    <form method="POST" action="/update/defect/{{ d.id }}/{{ tid }}">
+                                        <button name="status" value="In Progress" class="dropdown-item">
+                                            <i class="bi bi-arrow-clockwise"></i> In Progress
+                                        </button>
+                                    </form>
+                                </li>
+                                <li>
+                                    <form method="POST" action="/update/defect/{{ d.id }}/{{ tid }}">
+                                        <button name="status" value="Resolved" class="dropdown-item">
+                                            <i class="bi bi-check-circle"></i> Resolved
+                                        </button>
+                                    </form>
+                                </li>
+                                <li>
+                                    <form method="POST" action="/update/defect/{{ d.id }}/{{ tid }}">
+                                        <button name="status" value="Closed" class="dropdown-item">
+                                            <i class="bi bi-x-circle"></i> Closed
+                                        </button>
+                                    </form>
+                                </li>
+                            </ul>
+                        </div>
+                        <a href="/delete/defect/{{ d.id }}/{{ tid }}" 
+                           class="btn btn-sm btn-danger confirm-delete">
+                            <i class="bi bi-trash"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Statistics -->
+<div class="row mt-4">
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body text-center">
+                <h6 class="text-muted">Critical/High</h6>
+                <h3 class="text-danger mb-0">
+                    {% set high_count = defects|selectattr('severity', 'in', ['High', 'Critical'])|list|length %}
+                    {{ high_count }}
+                </h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body text-center">
+                <h6 class="text-muted">Open</h6>
+                <h3 class="text-warning mb-0">
+                    {% set open_count = defects|selectattr('status', 'equalto', 'Open')|list|length %}
+                    {{ open_count }}
+                </h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card">
+            <div class="card-body text-center">
+                <h6 class="text-muted">Resolved</h6>
+                <h3 class="text-success mb-0">
+                    {% set resolved_count = defects|selectattr('status', 'in', ['Resolved', 'Closed'])|list|length %}
+                    {{ resolved_count }}
+                </h3>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="empty-state">
+    <i class="bi bi-bug" style="font-size: 4rem; opacity: 0.3;"></i>
+    <h5>No Defects Logged</h5>
+    <p>Log defects found during testing!</p>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addDefectModal">
+        <i class="bi bi-plus-circle"></i> Log First Defect
+    </button>
+</div>
+{% endif %}
+
+<!-- Navigation -->
+<div class="mt-4">
+    <a href="/tests/{{ test_case.requirement_id }}" class="btn btn-outline-dark">
+        <i class="bi bi-arrow-left"></i> Back to Tests
+    </a>
+</div>
+
+<!-- Add Defect Modal -->
+<div class="modal fade" id="addDefectModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-plus-circle"></i> Log Defect
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <i class="bi bi-file-text"></i> Description *
+                        </label>
+                        <textarea name="description" class="form-control" rows="3" 
+                                  placeholder="Enter defect description" required></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <i class="bi bi-exclamation-triangle"></i> Severity
+                        </label>
+                        <select name="severity" class="form-select">
+                            <option value="Low">Low</option>
+                            <option value="Medium" selected>Medium</option>
+                            <option value="High">High</option>
+                            <option value="Critical">Critical</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <i class="bi bi-flag"></i> Status
+                        </label>
+                        <select name="status" class="form-select">
+                            <option value="Open" selected>Open</option>
+                            <option value="In Progress">In Progress</option>
+                            <option value="Resolved">Resolved</option>
+                            <option value="Closed">Closed</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-circle"></i> Log Defect
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

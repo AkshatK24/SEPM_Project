@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{% block title %}Releases - {{ project.name }} - PDLC ManageNet{% endblock %}
+
+{% block breadcrumb %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/"><i class="bi bi-house-door-fill"></i> Dashboard</a></li>
+        <li class="breadcrumb-item"><a href="/projects"><i class="bi bi-folder-fill"></i> Projects</a></li>
+        <li class="breadcrumb-item active"><i class="bi bi-box-seam"></i> Releases - {{ project.name }}</li>
+    </ol>
+</nav>
+{% endblock %}
+
+{% block content %}
+
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h2 class="text-gradient fw-bold mb-1">
+            <i class="bi bi-box-seam"></i> Releases
+        </h2>
+        <p class="text-muted mb-0">{{ project.name }}</p>
+    </div>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addReleaseModal">
+        <i class="bi bi-plus-circle"></i> Add Release
+    </button>
+</div>
+
+<!-- Releases List -->
+{% if releases %}
+<div class="card">
+    <div class="card-header">
+        <i class="bi bi-list-ul"></i> All Releases ({{ releases|length }})
+    </div>
+    <div class="card-body p-0">
+        <div class="list-group list-group-flush">
+            {% for r in releases %}
+            <div class="list-group-item">
+                <div class="d-flex justify-content-between align-items-start">
+                    <div class="flex-grow-1">
+                        <h5 class="mb-2">
+                            <span class="badge bg-success">{{ r.version }}</span>
+                        </h5>
+                        {% if r.release_date %}
+                        <p class="mb-2">
+                            <i class="bi bi-calendar-event"></i> 
+                            <strong>Release Date:</strong> {{ r.release_date }}
+                        </p>
+                        {% endif %}
+                        {% if r.notes %}
+                        <p class="mb-2 text-muted">{{ r.notes }}</p>
+                        {% endif %}
+                        <small class="text-muted">
+                            <i class="bi bi-calendar3"></i> Created: {{ r.created_at or 'N/A' }}
+                        </small>
+                    </div>
+                    <div class="d-flex gap-2 ms-3">
+                        <a href="/delete/release/{{ r.id }}/{{ pid }}" 
+                           class="btn btn-sm btn-danger confirm-delete">
+                            <i class="bi bi-trash"></i> Delete
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="empty-state">
+    <i class="bi bi-box-seam" style="font-size: 4rem; opacity: 0.3;"></i>
+    <h5>No Releases Yet</h5>
+    <p>Track project releases and versions!</p>
+    <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addReleaseModal">
+        <i class="bi bi-plus-circle"></i> Add First Release
+    </button>
+</div>
+{% endif %}
+
+<!-- Navigation -->
+<div class="mt-4">
+    <a href="/requirements/{{ pid }}" class="btn btn-outline-dark">
+        <i class="bi bi-arrow-left"></i> Back to Requirements
+    </a>
+</div>
+
+<!-- Add Release Modal -->
+<div class="modal fade" id="addReleaseModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">
+                    <i class="bi bi-plus-circle"></i> Add Release
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <form method="POST">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <i class="bi bi-tag"></i> Version *
+                        </label>
+                        <input type="text" name="version" class="form-control" 
+                               placeholder="e.g., v1.0.0" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <i class="bi bi-calendar-event"></i> Release Date
+                        </label>
+                        <input type="date" name="release_date" class="form-control">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">
+                            <i class="bi bi-file-text"></i> Release Notes
+                        </label>
+                        <textarea name="notes" class="form-control" rows="3" 
+                                  placeholder="Enter release notes (optional)"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                        Cancel
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-circle"></i> Add Release
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
